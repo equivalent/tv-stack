@@ -1,6 +1,6 @@
 ---
 name: tv-qa
-description: Use when the user runs /tv-qa or says "QA this PR", "QA run the PR", "run QA and record it". Runs a full QA pass of a pull request in the browser from the QA doc held in the PR's QA comment (never from a local folder), writes a run report for agents, records a narrated video of only the failed and unsure scenarios (every scenario with "/tv-qa all" or "full video", none when nothing failed), and posts it all as a new PR comment, hiding the older QA run comments as outdated. Reports what it finds; it never fixes code.
+description: Use when the user runs /tv-qa or says "QA this PR", "QA run the PR", "run QA and record it". Runs a full QA pass of a pull request in the browser from the QA doc held in the PR's QA comment (never from a local folder), writes a run report for agents, records a narrated video of only the failed and unsure scenarios (every scenario with "/tv-qa all" or "full video", none when nothing failed), uploads the video and run report to Docflock, and posts it all as a new PR comment, hiding the older QA run comments as outdated. Reports what it finds; it never fixes code.
 ---
 
 # QA a pull request
@@ -28,7 +28,8 @@ in `AGENTS.md` / `CLAUDE.md`), else use plain defaults: one app, one port.
 
 ## What the run delivers
 
-Every run tests **every scenario** of the QA doc and ends with a **new QA run
+Every run tests **every scenario** of the QA doc, uploads the run report and the
+video to Docflock (when the `docflock` skill is available), and ends with a **new QA run
 comment** on the PR: a short summary, the video when there is one, and the run
 report folded for agents. The PR description is not touched.
 
@@ -154,7 +155,28 @@ Run `tv-qa-video` with the run folder, the report and the mode. It returns the
 narrated mp4, or "no video" with the reason. When a failure does not happen again
 on camera, it adds that to the report; read the report again before step 6.
 
-## 6. Post the QA run comment
+## 6. Upload to Docflock
+
+When a `docflock` skill is available, every run uploads to Docflock **before** the
+comment is posted, so the comment can link it. Do not skip it, also not on a re-run,
+a run with no video, or a run a subagent did. Read the `docflock` skill first.
+
+1. The topic is the PR's topic. Find it with `$DF topics` (the title starts with
+   `{<PR number>}`), or create it as `"{<PR number>} <PR title>"`.
+2. Upload the run report, always: `--title "QA run report: <feature>"`.
+3. Upload the narrated mp4 when there is one: the full narrated file, not the
+   smaller `_pr` copy, with `--title "QA run video: <feature>"`.
+4. Never let `upload` fuzzy-match: the report and the video share a filename stem,
+   and a match files one onto the other with no undo. Run `$DF list --topic <id>`
+   first. A document with that exact title gets `--doc <id>` (a new version); none
+   gets `--new`.
+5. Keep each `share_url` (the public link) for step 7.
+
+When an upload fails (no token, 401, exit 2, over 100 MB), say "not on Docflock" and
+why, in the report-back. Never drop it silently. No `docflock` skill: skip this step
+and say so in the report-back.
+
+## 7. Post the QA run comment
 
 Write `$RUN_DIR/comment-summary.md`, for people: one sentence on what was tested
 and on which variants, the tally, then one line per scenario that needs attention,
@@ -172,6 +194,9 @@ The video shows only these 3 scenarios.
 
 With no video, the last line says why: "Every scenario passed, so there is no
 video." In mode `all`: "The video shows all 17 scenarios."
+
+When step 6 uploaded to Docflock, end the summary with the public links:
+"On Docflock: [QA run video](<share_url>), [QA run report](<share_url>)."
 
 Then post it:
 
@@ -196,7 +221,7 @@ A PR comment is readable by everyone with access to the repo.
 
 Write the summary as the user, with no AI attribution of any kind.
 
-## 7. Report back
+## 8. Report back
 
 A failed scenario is a fix item, not a line in a comment. A FAIL that only sits in
 the comment waits there until a reviewer finds it again, so the report ends with
@@ -212,6 +237,8 @@ Tell the user, in this order:
 - the tally per variant, then the numbered items (above)
 - the URL of the new QA run comment, whether it has a video (and which mode), and
   how many older comments it hid as outdated
+- the Docflock `share_url` of the run report and of the video, with their version
+  numbers, or "not on Docflock" and why
 - the QA doc comment URL, and whether it was posted, edited or already there
 - the paths of the run report and the narrated video on disk
 - anything not checked: NOT RUN scenarios, and whether the narration review ran,

@@ -206,7 +206,16 @@ The script refuses a doc that looks like it holds a password, and a comment over
 fit, tell the user and give them the local file's path. A PR comment is readable by everyone
 with access to the repo.
 
-Give the user the comment URL it prints. No PR: post nothing, and say so.
+Then, when a `docflock` skill is available, upload the doc to Docflock too, also when
+there is no PR. Read the `docflock` skill first. Topic: the PR's topic (title starts
+with `{<PR number>}`), else create `"{<PR number>} <PR title>"`, or the issue's or
+feature's name with no PR. Title: `"QA test plan: <feature>"`. Run `$DF list --topic
+<id>` first: a document with that exact title gets `--doc <id>` (a new version), none
+gets `--new`. Never let it fuzzy-match. A failed upload is reported as "not on
+Docflock" and why, never dropped silently.
+
+Give the user the comment URL it prints and the Docflock `share_url` with its version.
+No PR: post no comment, and say so.
 
 ## Common mistakes
 

@@ -96,5 +96,7 @@ Return one of:
 - "no video: nothing to show" (mode `failures`, nothing failed or unsure);
 - "no video: the user said no video".
 
-When run on its own (not from `/tv-qa`), post the result with
-`tv-qa-run-comment`, as `/tv-qa` step 6 says.
+When run on its own (not from `/tv-qa`), upload the video and the run report to
+Docflock first, as `/tv-qa` step 6 says, then post the result with
+`tv-qa-run-comment`, as `/tv-qa` step 7 says. A video posted on GitHub but not on
+Docflock is not done.

@@ -1,6 +1,6 @@
 ---
 name: tv-qa
-description: Use when the user runs /tv-qa or says "QA this PR", "QA run the PR", "run QA and record it". Runs a full QA pass of a pull request in the browser from the QA doc held in the PR's QA comment (never from a local folder), writes a run report for agents, records a narrated video of only the failed and unsure scenarios (every scenario with "/tv-qa all" or "full video", none when nothing failed), uploads the video and run report to Docflock, and posts it all as a new PR comment, hiding the older QA run comments as outdated. Reports what it finds; it never fixes code.
+description: Use when the user runs /tv-qa or says "QA this PR", "QA run the PR", "run QA and record it". Runs a full QA pass of a pull request in the browser from the QA doc held in the PR's QA comment (never from a local folder; with no QA comment it writes one first with tv-qa-docs, without asking), writes a run report for agents, records a narrated video of only the failed and unsure scenarios (every scenario with "/tv-qa all" or "full video", none when nothing failed), uploads the video and run report to Docflock, and posts it all as a new PR comment, hiding the older QA run comments as outdated. Reports what it finds; it never fixes code.
 ---
 
 # QA a pull request
@@ -11,7 +11,7 @@ the hand-offs between them:
 
 | Step | Skill |
 |---|---|
-| QA doc (only when the PR has no QA comment) | `tv-qa-docs` |
+| QA doc (only when the PR has no QA comment; runs on its own, no question) | `tv-qa-docs` |
 | Run report, for agents | `tv-qa-run-report` |
 | Video of the failed and unsure scenarios | `tv-qa-video` (it calls `tv-record-video` and `tv-narrate-video`) |
 
@@ -114,14 +114,14 @@ Gherkin). Use that, and post it on the PR with `$QAC post <pr> <doc.md>`, which 
 existing QA comment or adds one. The doc needs its `## In short` section first; write one
 per `tv-qa-docs` step 7.
 
-No QA comment and no doc from the user: ask with `AskUserQuestion`:
+No QA comment and no doc from the user: **run `tv-qa-docs` for this PR yourself, with
+no question first.** Running /tv-qa is the permission. It writes the doc, posts the QA
+comment and uploads it to Docflock. Then get the doc from that comment, as above, and
+go on. Tell the user in the report-back that the doc was made in this run, with its
+comment URL.
 
-- **Generate one with /tv-qa-docs (Recommended)**: run `tv-qa-docs` for this PR. It posts
-  the QA comment; then continue from that comment.
-- **No doc, work from the PR**: build the scenarios from the PR description and diff,
-  and say in the run report that no QA doc was followed.
-
-`tv-qa-docs` posts the doc on the PR itself.
+Only when the user said "no doc" or "work from the PR": build the scenarios from the
+PR description and diff, and say in the run report that no QA doc was followed.
 
 ## 3. Run every scenario, off camera
 
@@ -239,7 +239,8 @@ Tell the user, in this order:
   how many older comments it hid as outdated
 - the Docflock `share_url` of the run report and of the video, with their version
   numbers, or "not on Docflock" and why
-- the QA doc comment URL, and whether it was posted, edited or already there
+- the QA doc comment URL, and whether it was already there, made in this run, or
+  posted from a doc the user gave
 - the paths of the run report and the narrated video on disk
 - anything not checked: NOT RUN scenarios, and whether the narration review ran,
   or why it could not run

@@ -1,6 +1,6 @@
 ---
 name: tv-qa
-description: Use when the user runs /tv-qa or says "QA this PR", "QA run the PR", "run QA and record it". Runs a full QA pass of a pull request in the browser from the QA doc held in the PR's QA comment (never from a local folder; with no QA comment it writes one first with tv-qa-docs, without asking), writes a run report for agents, records a narrated video of only the failed and unsure scenarios (every scenario with "/tv-qa all" or "full video", none when nothing failed), uploads the video and run report to Docflock, and posts it all as a new PR comment, hiding the older QA run comments as outdated. Reports what it finds; it never fixes code.
+description: Use when the user runs /tv-qa or says "QA this PR", "QA run the PR", "run QA and record it". Runs a full QA pass of a pull request in the browser from the QA doc held in the PR's QA comment (never from a local folder; with no QA comment it writes one first with tv-qa-docs, without asking), writes a run report for agents, records a narrated video of only the scenarios that are not a clear pass (failed, unsure, passed in part, blocked or not run; no video when every scenario passes), uploads the video and run report to Docflock, and posts it all as a new PR comment, hiding the older QA run comments as outdated. Reports what it finds; it never fixes code.
 ---
 
 # QA a pull request
@@ -13,7 +13,7 @@ the hand-offs between them:
 |---|---|
 | QA doc (only when the PR has no QA comment; runs on its own, no question) | `tv-qa-docs` |
 | Run report, for agents | `tv-qa-run-report` |
-| Video of the failed and unsure scenarios | `tv-qa-video` (it calls `tv-record-video` and `tv-narrate-video`) |
+| Video of the scenarios that are not a clear pass | `tv-qa-video` (it calls `tv-record-video` and `tv-narrate-video`) |
 
 Call each one with the Skill tool, as its own invocation, and follow its rules.
 This file only adds what none of them say.
@@ -33,14 +33,17 @@ video to Docflock (when the `docflock` skill is available), and ends with a **ne
 comment** on the PR: a short summary, the video when there is one, and the run
 report folded for agents. The PR description is not touched.
 
-The video depends on the mode (full rules in `tv-qa-video`):
+The video is for judging problems (full rules in `tv-qa-video`):
 
-- **Default:** a video of only the scenarios that failed (`FAIL`, `PARTIAL`) or
-  that you were not sure about (`UNSURE`). Nothing failed and nothing unsure: no
-  video at all, and the comment says so.
-- **"/tv-qa all", "full video", "video of everything":** a video of every scenario
-  that ran, also when some fail.
+- **Default:** a video of only the scenarios that are not a clear pass: failed
+  (`FAIL`), passed in part (`PARTIAL`), unsure or unclear (`UNSURE`), blocked or
+  not run (`NOT RUN`). Never a passing scenario. Every scenario passed: no video
+  at all, and the comment says so.
 - **"no video":** no video, whatever the results.
+
+There is no full video. When the user asks for one ("/tv-qa all", "full video"),
+record the default video and tell them why in one line: the video is for judging
+problems, and the run report lists the passes.
 
 Extra instructions in the /tv-qa message (upload somewhere, seed extra data,
 delegate the run to a subagent, do something "after that") **add** steps. They do
@@ -57,8 +60,8 @@ again".
 When something is wrong, that is a finding: mark the scenario `FAIL` with one
 factual line. When the app does something the doc does not decide, or you cannot
 tell whether it is intended, mark it `UNSURE` and write the question. When a
-scenario cannot be set up by adding data on top of what exists, mark it `NOT RUN`
-and give the reason. Keep going to the next scenario either way.
+scenario is blocked, or cannot be set up by adding data on top of what exists,
+mark it `NOT RUN` and give the reason. Keep going to the next scenario either way.
 
 ## 1. Find the pull request
 
@@ -179,8 +182,8 @@ and say so in the report-back.
 ## 7. Post the QA run comment
 
 Write `$RUN_DIR/comment-summary.md`, for people: one sentence on what was tested
-and on which variants, the tally, then one line per scenario that needs attention,
-and one line about the video.
+and on which variants, the tally, then one line per scenario that is not a clear
+pass (`NOT RUN` too), and one line about the video.
 
 ```markdown
 QA of the order checkout on MA and ZA, recorded 2026-11-19: 14 of 17 pass, 2 fail, 1 unsure.
@@ -193,7 +196,7 @@ The video shows only these 3 scenarios.
 ```
 
 With no video, the last line says why: "Every scenario passed, so there is no
-video." In mode `all`: "The video shows all 17 scenarios."
+video."
 
 When step 6 uploaded to Docflock, end the summary with the public links:
 "On Docflock: [QA run video](<share_url>), [QA run report](<share_url>)."
@@ -235,8 +238,9 @@ report.
 Tell the user, in this order:
 
 - the tally per variant, then the numbered items (above)
-- the URL of the new QA run comment, whether it has a video (and which mode), and
-  how many older comments it hid as outdated
+- the URL of the new QA run comment, whether it has a video, and how many older
+  comments it hid as outdated
+- when they asked for a full video, the one line that says why it is not one
 - the Docflock `share_url` of the run report and of the video, with their version
   numbers, or "not on Docflock" and why
 - the QA doc comment URL, and whether it was already there, made in this run, or

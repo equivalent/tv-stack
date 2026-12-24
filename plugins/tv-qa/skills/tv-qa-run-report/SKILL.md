@@ -21,9 +21,9 @@ Every scenario of the QA doc gets exactly one:
 | Status | Meaning |
 |---|---|
 | `FAIL` | The app did not do what the scenario expects. |
-| `PARTIAL` | Some `Then` steps held and some did not. |
-| `UNSURE` | The app did something the doc does not decide, or you cannot tell whether what you saw is intended. Say what looked odd. |
-| `NOT RUN` | The scenario could not be set up or was out of scope. Say why. |
+| `PARTIAL` | Passed in part: some `Then` steps held and some did not. |
+| `UNSURE` | The result is unclear: the app did something the doc does not decide, or you cannot tell whether what you saw is intended. Say what looked odd. |
+| `NOT RUN` | The scenario was blocked, could not be set up or was out of scope. Say why. |
 | `PASS` | Every `Then` step held, and nothing looked odd. |
 
 Use `UNSURE` honestly. When you hesitate between `PASS` and something else, it is
@@ -49,7 +49,7 @@ Failures go first, so an agent that reads only the top still gets them.
 - commit: <full sha of the code under test>
 - qa doc: <QA doc comment URL, or "none: scenarios built from the PR">
 - variants: <markets, tenants, devices covered, or "one">
-- video: <"failures only" | "all scenarios" | "none: nothing to show">
+- video: <"not a clear pass only" | "none: nothing to show" | "none: the user said no video">
 
 ## Needs attention
 

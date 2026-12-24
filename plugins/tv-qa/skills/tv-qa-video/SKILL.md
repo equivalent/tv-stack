@@ -1,13 +1,13 @@
 ---
 name: tv-qa-video
-description: Video step of /tv-qa. Records and narrates the QA run video for a pull request from a finished QA run - by default only the scenarios that failed or that the agent was not sure about, or every scenario when the user asks for the full video ("/tv-qa all", "full video"). Returns the narrated mp4, or says there is nothing to record. Also use on its own when the user asks for "a video of the QA failures" or "re-record the QA video" for a run that already has a run report.
+description: Video step of /tv-qa. Records and narrates the QA run video for a pull request from a finished QA run - only the scenarios that are not a clear pass (failed, unsure or unclear, passed in part, blocked, not run), never the passing ones or the whole run. Returns the narrated mp4, or says there is nothing to record. Also use on its own when the user asks for "a video of the QA failures" or "re-record the QA video" for a run that already has a run report.
 ---
 
 # Record the QA run video
 
-The QA run video shows a person the things they must look at. By default that is
-only what went wrong or what needs a decision. A scenario that clearly passed is a
-line in the run report, not footage.
+The QA run video shows a person the things they must look at, so they can judge
+each problem. That is only what is not a clear pass. A scenario that clearly
+passed is a line in the run report, not footage.
 
 This skill does not record or narrate by itself. It calls `tv-record-video`, then
 `tv-narrate-video`, and says which scenarios they film and how to talk about them.
@@ -23,24 +23,26 @@ This skill does not record or narrate by itself. It calls `tv-record-video`, the
 
 | The user said | Mode | Films |
 |---|---|---|
-| nothing about the video (the default) | `failures` | every `FAIL`, `PARTIAL` and `UNSURE` scenario |
-| "all", "full video", "full", "video of everything", "record all scenarios" | `all` | every scenario that ran, `PASS` too |
+| nothing about the video (the default) | `failures` | every `FAIL`, `PARTIAL`, `UNSURE` and `NOT RUN` scenario |
 | "no video" | `none` | nothing |
 
-`NOT RUN` scenarios are never filmed: there is nothing to show.
+`FAIL` is failed, `PARTIAL` is passed in part, `UNSURE` is unsure or unclear, and
+`NOT RUN` is blocked or not run. None of them is a clear pass. A `PASS` scenario
+is never filmed.
 
-**Mode `failures` with no `FAIL`, `PARTIAL` or `UNSURE`: record nothing.** Do not
-make a video that says "everything passed". Return "no video: nothing to show",
-and the caller posts the result without one.
+**There is no full video.** When the user asks for one ("/tv-qa all", "full
+video", "record all scenarios"), use mode `failures` and say why in one line: the
+video is for judging problems, and the run report lists the passes.
 
-**Mode `all` always records**, also when scenarios fail. Failures are then filmed
-in their place in the doc's order and named as failures in the narration.
+**When every scenario is `PASS`, record nothing.** Do not make a video that says
+"everything passed". Return "no video: nothing to show", and the caller posts the
+result without one.
 
 ## 1. Pick the scenarios
 
 Read the statuses from the run report, not from memory. Write the list of
-scenarios to film, in the QA doc's order, with each one's variant. In mode
-`failures` that is a short list; that is the point.
+scenarios to film, in the QA doc's order, with each one's variant. That is a
+short list; that is the point.
 
 ## 2. Record them
 
@@ -48,12 +50,15 @@ Run `tv-record-video` with that list. Its rules all hold (dark mode, 1920x1080,
 film only what is tested, prove every segment), with these additions:
 
 - **Keep the doc's numbers.** A filmed scenario keeps its number and title on its
-  card (`2.3`, not `1`). Gaps in the numbering are expected in mode `failures`.
-- **An opening card** says what the video holds: in mode `failures`, "Only the
-  scenarios that failed or need a decision: 2 fail, 1 unsure. 14 others passed;
-  the run report lists them." In mode `all`, the tally.
-- **Each scenario card** carries its status and, for `UNSURE`, the question:
-  "2.3 Due date in the past, FAIL" or "4.1 Blank due date, UNSURE: is '—' meant?".
+  card (`2.3`, not `1`). Gaps in the numbering are expected.
+- **An opening card** says what the video holds: "Only the scenarios that are not
+  a clear pass: 2 fail, 1 unsure. 14 others passed; the run report lists them."
+- **Each scenario card** carries its status, for `UNSURE` the question, and for
+  `NOT RUN` the reason: "2.3 Due date in the past, FAIL" or "4.1 Blank due date,
+  UNSURE: is '—' meant?".
+- **Show `NOT RUN` scenarios too.** When a screen shows what blocks the scenario,
+  film that screen. When none does, the card with the reason is enough. Do not
+  change data or code to get past the block.
 - **Film the failure itself.** Start at the closest page, do the steps, and hold
   on the wrong result long enough to read it. Highlight the wrong value or the
   missing message when the recorder can.
@@ -65,11 +70,11 @@ film only what is tested, prove every segment), with these additions:
 
 ## 3. Narrate
 
-Run `tv-narrate-video` on the run folder. In mode `failures` each scenario says,
-in plain words: what the doc expects, what the app did, and the verdict. "The
+Run `tv-narrate-video` on the run folder. Each scenario says, in plain words:
+what the doc expects, what the app did, and the verdict. "The
 doc says the button is greyed out. Here it can still be clicked. This is a fail."
-For `UNSURE`, say what looked odd and the question a person must answer. Every
-verdict must match the run report.
+For `UNSURE`, say what looked odd and the question a person must answer. For
+`NOT RUN`, say why it did not run. Every verdict must match the run report.
 
 The one-voice check still holds: `tv-narrate-solo --run "$RUN_DIR"` must report
 zero overlaps, and the narrated file has exactly one audio track:
@@ -93,7 +98,7 @@ Return one of:
 
 - the path of the narrated mp4 (or its smaller copy), the mode, and the filmed
   scenario numbers;
-- "no video: nothing to show" (mode `failures`, nothing failed or unsure);
+- "no video: nothing to show" (every scenario passed);
 - "no video: the user said no video".
 
 When run on its own (not from `/tv-qa`), upload the video and the run report to
